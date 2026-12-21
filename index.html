@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Calculadora de descontos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ============ Base ============ */
+:root{color-scheme:light dark;
+ --bg:light-dark(#f5f6fb,#090a13);--surface:light-dark(#fff,#11121e);--soft:light-dark(#eef0f7,#191b2b);
+ --ink:light-dark(#11132a,#eceefa);--mut:light-dark(#585d73,#a4a8bf);--line:light-dark(#e1e3ee,#272a40);
+ --acc:#5b3df5;--acc2:light-dark(#5b3df5,#a191ff);--mint:light-dark(#08795f,#3ee0b8);--bad:light-dark(#b42318,#ff8a80);
+ --grad:linear-gradient(135deg,#5b3df5,#7c3aed 50%,#0e7490);
+ --shadow:0 1px 2px rgba(17,19,42,.05),0 14px 34px -16px rgba(17,19,42,.22);
+ --nav:60px;--ease:cubic-bezier(.2,.75,.2,1);
+ --font:'Red Hat Display',system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:calc(var(--nav) + 12px)}
+html,body{margin:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 var(--font);-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2,h3{font-weight:700;letter-spacing:-.01em;margin:0}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+[tabindex="-1"]:focus{outline:none}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* ============ Topo ============ */
+.topbar{position:sticky;top:0;z-index:50;height:var(--nav);display:flex;align-items:center;padding-inline:max(3vw,16px);background:color-mix(in srgb,var(--bg) 80%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.nav-in{max-width:1200px;margin:0 auto;width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px}
+.logo{width:34px;height:34px;border-radius:10px;background:var(--grad);color:#fff;display:grid;place-items:center;font-weight:800}
+.nav-in small{color:var(--mut);font-size:13.5px}
+@media(max-width:520px){.nav-in small{display:none}}
+
+/* ============ Calculadora ============ */
+.app{max-width:1200px;margin:0 auto;padding:20px max(3vw,16px) 40px;display:grid;gap:20px;grid-template-columns:minmax(0,1fr);align-items:start}
+@media(min-width:980px){.app{grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr)}#resSec{position:sticky;top:var(--rt,calc(var(--nav) + 16px))}}
+.flow{counter-reset:st}
+.stepc{counter-increment:st;background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:clamp(16px,2.2vw,24px);box-shadow:var(--shadow);margin-bottom:16px;transition:border-color .3s,box-shadow .3s}
+.stepc:last-child{margin-bottom:0}
+.stepc:focus-within{border-color:color-mix(in srgb,var(--acc2) 55%,var(--line));box-shadow:0 0 0 4px color-mix(in srgb,var(--acc2) 12%,transparent),var(--shadow)}
+.sc-h{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.sc-h::before{content:counter(st);flex:none;width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:var(--grad);color:#fff;font-weight:700}
+.sc-h h2{font-size:19px}
+.sc-h p{margin:0;color:var(--mut);font-size:14px}
+.f{display:grid;gap:8px;margin-bottom:18px}
+.f:last-child{margin-bottom:0}
+.f>label,.lab{font-weight:700;font-size:15px}
+.hint{font-size:13.5px;color:var(--mut)}
+.in{display:flex;align-items:center;gap:4px;border:1.5px solid var(--line);border-radius:14px;background:var(--soft);padding:0 16px;min-height:56px;transition:border-color .25s,box-shadow .25s,background .25s}
+.in:focus-within{border-color:var(--acc2);background:var(--surface);box-shadow:0 0 0 4px color-mix(in srgb,var(--acc2) 16%,transparent)}
+.in span{color:var(--mut);font-weight:600}
+.in input{border:0;background:none;font-weight:700;font-size:21px;font-variant-numeric:tabular-nums;width:100%;padding:10px 6px;outline:0}
+input.plain{border:1.5px solid var(--line);border-radius:14px;background:var(--soft);padding:14px 16px;font-size:16px;width:100%;outline:0}
+input.plain:focus{border-color:var(--acc2);background:var(--surface);box-shadow:0 0 0 4px color-mix(in srgb,var(--acc2) 16%,transparent)}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 16px;border:1.5px solid var(--line);border-radius:999px;cursor:pointer;font-size:15px;font-weight:600;background:var(--surface);transition:background-color .25s,color .25s,border-color .25s}
+.seg label:hover{border-color:var(--acc2)}
+.seg input:checked+label{background:var(--grad);border-color:transparent;color:#fff}
+.seg input:focus-visible+label{outline:3px solid var(--acc2);outline-offset:2px}
+.pw{display:contents}
+.forma{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr))}
+.forma label{padding:0 8px}
+.tog{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 16px;border-radius:16px;background:var(--soft);border:1.5px solid transparent;cursor:pointer}
+.tog:has(input:checked){border-color:color-mix(in srgb,#f59e0b 60%,transparent);background:color-mix(in srgb,#f59e0b 10%,var(--soft))}
+.tog b{display:block}
+.tog input{appearance:none;-webkit-appearance:none;flex:none;position:relative;width:50px;height:30px;margin:0;border-radius:999px;background:color-mix(in srgb,var(--mut) 40%,transparent);cursor:pointer;transition:background .3s}
+.tog input::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.25);transition:transform .3s var(--ease)}
+.tog input:checked{background:#f59e0b}
+.tog input:checked::after{transform:translateX(20px)}
+select{border:1.5px solid var(--line);border-radius:14px;background:var(--soft);min-height:50px;padding:0 12px;font-size:16px;cursor:pointer}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pret{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pret button{display:grid;gap:0;place-items:center;min-height:58px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface);cursor:pointer;padding:6px;transition:border-color .25s,transform .2s var(--ease)}
+.pret button b{font-size:17px;font-variant-numeric:tabular-nums}
+.pret button small{font-size:12px;color:var(--mut);font-weight:600}
+.pret button:hover{border-color:var(--acc2);transform:translateY(-2px)}
+.pret button.on{background:var(--grad);color:#fff;border-color:transparent}.pret button.on small{color:rgba(255,255,255,.85)}
+.sim{margin-top:6px;padding:16px;border-radius:18px;background:var(--soft);display:grid;gap:12px}
+.sim .lab{font-size:15.5px}
+.sim .in{background:var(--surface)}
+#parcHint,#proHint{font-size:14px;font-weight:600}
+.ok{color:var(--mint)}.bad{color:var(--bad)}
+.fix{display:inline-flex;align-items:center;margin-top:8px;min-height:40px;padding:0 14px;border:1.5px solid currentColor;border-radius:11px;background:none;color:inherit;font-weight:700;cursor:pointer}
+.fix:hover{background:color-mix(in srgb,currentColor 10%,transparent)}
+/* Card verde do simulador */
+.green{display:grid;gap:2px;text-align:start;width:100%;padding:14px 16px;border:1.5px solid color-mix(in srgb,var(--mint) 55%,transparent);border-radius:16px;background:color-mix(in srgb,var(--mint) 12%,var(--surface));color:var(--ink);cursor:pointer;animation:blink 1.6s ease-in-out infinite}
+.green b{color:var(--mint);font-size:16.5px}
+.green span{font-size:13.5px;color:var(--mut)}
+@keyframes blink{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--mint) 45%,transparent)}50%{box-shadow:0 0 0 6px transparent;background:color-mix(in srgb,var(--mint) 20%,var(--surface))}}
+/* Lista "Se o paciente melhorar a entrada" */
+.mel{display:grid;gap:8px}
+.mel button{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr);align-items:center;gap:2px 10px;text-align:start;padding:10px 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface);cursor:pointer;transition:border-color .2s}
+.mel button:hover{border-color:var(--acc2)}
+.mel .e b{display:block;font-size:16px;font-variant-numeric:tabular-nums}.mel .e small,.mel .p small{font-size:12px;color:var(--mut)}
+.mel .eco{color:var(--mint);font-weight:800;font-size:15.5px;font-variant-numeric:tabular-nums}.mel .eco small{display:block;font-weight:600;font-size:11.5px;color:var(--mut)}
+.mel .p{font-size:14px;font-weight:600;text-align:end;font-variant-numeric:tabular-nums}.mel .p small{display:block}
+.prog{margin-top:4px;padding:14px 16px;border-radius:16px;background:var(--soft);display:grid;gap:12px}
+.prog .seg label{min-height:40px;padding:0 13px;font-size:14px}
+
+/* ============ Resumo ============ */
+#resSec{scroll-margin-top:calc(var(--nav) + 12px)}
+.res{position:relative;border-radius:26px;padding:clamp(18px,2.4vw,26px);display:grid;gap:14px;color:#f3f4ff;background:radial-gradient(120% 80% at 100% 0%,rgba(124,58,237,.38),transparent 60%),radial-gradient(90% 70% at 0% 100%,rgba(14,116,144,.32),transparent 60%),#0d0e1c;border:1px solid rgba(255,255,255,.08);box-shadow:0 40px 80px -40px rgba(40,20,140,.65)}
+.res .k{font-size:13px;color:rgba(243,244,255,.72)}
+.tags{display:flex;gap:8px;flex-wrap:wrap}
+.tag{display:inline-flex;align-items:center;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:5px 12px;font-weight:600;font-size:13.5px}
+.tag.camp{background:linear-gradient(90deg,#fbbf24,#f59e0b);border:0;color:#2a1700}
+.hl{border-radius:18px;padding:16px 18px;background:#06070f;box-shadow:inset 0 2px 16px rgba(0,0,0,.7),0 0 0 1px rgba(255,255,255,.06)}
+.big{font-weight:800;font-size:clamp(34px,4.6vw,52px);line-height:1.05;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:4px 0;background:linear-gradient(90deg,#fff,#cfc6ff);-webkit-background-clip:text;background-clip:text;color:transparent;overflow-wrap:anywhere}
+.hl .sub{font-size:15px;color:#cfc6ff;font-weight:600}
+.lines{display:grid;border-top:1px solid rgba(255,255,255,.12)}
+.lines>div{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.12)}
+.lines>div>span{color:rgba(243,244,255,.75)}
+.lines b{text-align:end;font-size:16px;font-variant-numeric:tabular-nums}
+.lines small{display:block;font-weight:500;color:rgba(243,244,255,.7);font-size:12.5px}
+.up{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.11);border-radius:16px;padding:12px 14px;font-size:14.5px;color:#e9eaff}
+.up b{color:#cbbfff}
+.up .fix{color:#fff;border-color:rgba(255,255,255,.4)}
+.up.bad{border-color:rgba(255,138,128,.45)}.up.bad>span{color:#ffb4ab;font-weight:600}
+.tot{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px;color:rgba(243,244,255,.8)}
+.tot b{font-size:16px;color:#fff;font-variant-numeric:tabular-nums;text-align:end}.tot small{display:block;font-weight:500;font-size:12.5px;color:rgba(243,244,255,.7)}
+.ecob{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:0 14px;background:rgba(62,224,184,.09);border:1px solid rgba(62,224,184,.28);color:#3ee0b8;border-radius:16px;padding:10px 16px}
+.ecob>span{grid-row:span 2;font-weight:700;font-size:15px;color:#e6fff8}
+.ecob b{font-weight:800;font-size:clamp(22px,3vw,30px);line-height:1.1;text-align:end;font-variant-numeric:tabular-nums}
+.ecob small{text-align:end;color:rgba(230,255,248,.75);font-size:12.5px}
+.copy{min-height:54px;border:0;border-radius:16px;background:linear-gradient(135deg,#6d4dff,#7c3aed 55%,#0e7490);color:#fff;font-weight:700;font-size:16px;cursor:pointer;box-shadow:0 16px 32px -14px #6d4dff;transition:transform .2s var(--ease)}
+.copy:hover:not(:disabled){transform:translateY(-2px)}
+.copy:focus-visible{outline-color:#fff}
+.copy:disabled{background:rgba(255,255,255,.1);box-shadow:none;color:rgba(255,255,255,.72);cursor:not-allowed}
+.empty{padding:8px 2px;color:rgba(243,244,255,.8)}
+.empty h2{font-size:20px;color:#fff;margin-bottom:6px}
+
+/* Telas baixas (notebook, zoom do Windows): resumo mais enxuto para caber inteiro. */
+@media(min-width:980px) and (max-height:820px){
+ .res{gap:10px;padding:16px 18px}
+ .hl{padding:12px 16px}
+ .big{font-size:clamp(30px,3.4vw,42px)}
+ .lines>div{padding:7px 0}
+ .up{padding:10px 12px;font-size:13.5px}
+ .ecob{padding:8px 14px}.ecob b{font-size:clamp(20px,2.4vw,26px)}
+ .copy{min-height:48px}
+ .stepc{margin-bottom:12px}
+}
+
+/* Celular e tablet: barra fixa com a parcela, que leva ao resumo. */
+.mbar{display:none}
+@media(max-width:979px){
+ .mbar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:40;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 10px 10px 16px;border-radius:18px;background:#0d0e1c;color:#f3f4ff;text-decoration:none;border:1px solid rgba(255,255,255,.1);box-shadow:0 18px 40px -16px rgba(40,20,140,.7);transition:transform .35s var(--ease),opacity .35s}
+ .mbar.off{transform:translateY(140%);opacity:0;pointer-events:none}
+ .mbar small{display:block;font-size:12px;color:rgba(243,244,255,.72);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .mbar b{display:block;font-weight:800;font-size:20px;line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap}
+ .mbar-go{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:12px;background:var(--grad);color:#fff;font-weight:700;font-size:14.5px}
+ .app{padding-bottom:110px}
+}
+@media(max-width:520px){.mel button{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.mel .p{grid-column:1/-1;text-align:start}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="topbar"><div class="nav-in"><span class="brand"><span class="logo" aria-hidden="true">%</span>Calculadora de descontos</span><small>Valores sem juros</small></div></header>
+
+<main class="app">
+ <div class="flow">
+
+  <section class="stepc" aria-labelledby="s1T">
+   <header class="sc-h"><div><h2 id="s1T">Orçamento</h2><p>Comece pelo valor do tratamento.</p></div></header>
+   <div class="f">
+    <label for="pac">Paciente <span class="hint">(opcional, vai na proposta copiada)</span></label>
+    <input id="pac" class="plain" type="text" autocomplete="off" placeholder="Nome do paciente">
+   </div>
+   <div class="f">
+    <label for="val">Valor do orçamento</label>
+    <div class="in"><span>R$</span><input id="val" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex.: 18.000,00"></div>
+   </div>
+   <label class="tog" for="camp"><span><b>Campanha ativa</b><span class="hint">Usa os descontos de campanha nas faixas de entrada</span></span><input id="camp" type="checkbox"></label>
+  </section>
+
+  <section class="stepc" aria-labelledby="s2T">
+   <header class="sc-h"><div><h2 id="s2T">Como o paciente quer investir?</h2><p>Pergunte antes de mostrar valores.</p></div></header>
+   <div class="seg forma" role="radiogroup" aria-labelledby="s2T">
+    <input type="radio" name="forma" id="fVis" value="vista"><label for="fVis">À vista</label>
+    <input type="radio" name="forma" id="fCar" value="cartao"><label for="fCar">Cartão</label>
+    <input type="radio" name="forma" id="fBol" value="boleto" checked><label for="fBol">Boleto</label>
+    <input type="radio" name="forma" id="fChq" value="cheque"><label for="fChq">Cheque</label>
+    <input type="radio" name="forma" id="fFin" value="fin"><label for="fFin">Financiamento</label>
+   </div>
+   <p class="hint" id="formaHint" style="margin:12px 0 0"></p>
+  </section>
+
+  <section class="stepc" id="entSec" aria-labelledby="s3T">
+   <header class="sc-h"><div><h2 id="s3T">Entrada e parcela</h2><p>Negocie com o paciente.</p></div></header>
+   <div class="f">
+    <span class="lab">Quanto o paciente pretende dar de entrada?</span>
+    <div class="pret" id="pret"></div>
+   </div>
+   <div class="sim">
+    <span class="lab">Negocie entrada e parcela</span>
+    <label for="pretV" class="hint">Entrada que o paciente propõe</label>
+    <div class="in"><span>R$</span><input id="pretV" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex.: 2.000,00"></div>
+    <div id="proHint" class="hint bad" hidden></div>
+    <label for="parcV" class="hint">Parcela que o paciente consegue pagar</label>
+    <div class="in"><span>R$</span><input id="parcV" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex.: 500,00"></div>
+    <div id="parcHint" class="hint" hidden></div>
+    <button type="button" class="green" id="green" hidden></button>
+    <div id="melBox" hidden>
+     <span class="lab">Se o paciente melhorar a entrada</span>
+     <div class="mel" id="mel" style="margin-top:8px"></div>
+    </div>
+   </div>
+  </section>
+
+  <section class="stepc" id="paySec" aria-labelledby="s4T">
+   <header class="sc-h"><div><h2 id="s4T">Pagamento</h2><p id="payP">Como o paciente paga.</p></div></header>
+   <div class="f" id="payBox">
+    <span class="lab" id="payLab">Como paga a entrada</span>
+    <div class="seg" role="radiogroup" aria-labelledby="payLab">
+     <input type="radio" name="pay" id="pPix" value="Pix" checked><label for="pPix">Pix</label>
+     <input type="radio" name="pay" id="pDin" value="dinheiro"><label for="pDin">Dinheiro</label>
+     <input type="radio" name="pay" id="pDeb" value="débito"><label for="pDeb">Débito</label>
+     <input type="radio" name="pay" id="pChq" value="cheque"><label for="pChq">Cheque</label>
+     <span class="pw" id="wCar"><input type="radio" name="pay" id="pCar" value="cartão"><label for="pCar">Cartão de crédito</label></span>
+     <span class="pw" id="wPro"><input type="radio" name="pay" id="pPro" value="programada"><label for="pPro">Entrada programada</label></span>
+    </div>
+   </div>
+   <div class="f" id="cardBox">
+    <label for="cx" id="cxLab">Parcelas no cartão</label>
+    <select id="cx"></select>
+   </div>
+   <div class="prog" id="progBox" hidden>
+    <div class="row"><label for="px" class="hint">Entrada dividida em</label><select id="px"><option value="2">2x</option><option value="3" selected>3x</option></select></div>
+    <div><span class="hint" id="ppLab">1ª parcela (paga na hora)</span>
+     <div class="seg" role="radiogroup" aria-labelledby="ppLab" style="margin-top:6px">
+      <input type="radio" name="pp" id="ppPix" value="Pix"><label for="ppPix">Pix</label>
+      <input type="radio" name="pp" id="ppDin" value="dinheiro"><label for="ppDin">Dinheiro</label>
+      <input type="radio" name="pp" id="ppDeb" value="débito"><label for="ppDeb">Débito</label>
+      <input type="radio" name="pp" id="ppCre" value="crédito"><label for="ppCre">Crédito</label>
+     </div></div>
+    <div><span class="hint" id="prLab">Demais parcelas</span>
+     <div class="seg" role="radiogroup" aria-labelledby="prLab" style="margin-top:6px">
+      <input type="radio" name="pr" id="prBol" value="boleto"><label for="prBol">Boleto</label>
+      <input type="radio" name="pr" id="prCar" value="cartão"><label for="prCar">Cartão</label>
+     </div></div>
+    <p class="hint" style="margin:0">Para quem não consegue pagar a entrada de uma vez: fecha entre 30% e 40%, sem desconto. Enquanto ela é paga, podem começar <b>limpeza, extrações e restaurações</b>; os demais tratamentos começam após a quitação.</p>
+   </div>
+   <p class="hint" id="finTxt" hidden style="margin:0">O banco paga a clínica à vista e parcela para o paciente. O trâmite é feito aqui na clínica. Nada a preencher.</p>
+  </section>
+ </div>
+
+ <aside aria-label="Resumo da proposta" aria-live="polite" id="resSec">
+  <div class="res" id="res">
+   <div class="empty" id="resEmpty"><h2>Resumo da proposta</h2><p id="emptyTxt" style="margin:0"></p></div>
+   <div id="resBody" hidden style="display:grid;gap:inherit">
+    <div class="tags"><span class="tag" id="tierTag"></span><span class="tag camp" id="campTag" hidden>Campanha</span></div>
+    <div class="hl"><div class="k" id="hlK"></div><div class="big" id="hlV"></div><div class="sub" id="hlS"></div></div>
+    <div class="lines">
+     <div id="rowEnt"><span>Entrada</span><b id="entLine"></b></div>
+     <div id="rowParc"><span>Parcela</span><b id="parcLine"></b></div>
+     <div id="rowIni"><span>Pode iniciar já</span><b id="iniLine"></b></div>
+    </div>
+    <div class="up" id="up" hidden></div>
+    <div class="up" id="offer" hidden><span id="offT"></span><br><button type="button" class="fix" id="fixPro" hidden>Usar entrada programada</button> <button type="button" class="fix" id="fix20" hidden>Ajustar para 20% à vista</button> <button type="button" class="fix" id="fix30" hidden>Ajustar para 30%</button></div>
+    <div class="tot"><span id="totK">Valor total</span><b><span id="totV"></span><small id="discLine"></small></b></div>
+    <div class="ecob" id="ecoBox"><span>Economia</span><b id="ecoV"></b><small id="ecoS"></small></div>
+   </div>
+   <button class="copy" id="copy" type="button">Copiar proposta</button>
+  </div>
+ </aside>
+</main>
+
+<a class="mbar off" id="mbar" href="#resSec"><span><small id="mbarS">Resumo</small><b id="mbarV">R$ 0,00</b></span><span class="mbar-go">Ver proposta <span aria-hidden="true">↓</span></span></a>
+
+<script>
+/* =====================================================================
+   Motor de cálculo: segue o documento "Calculadora de Descontos — Backup
+   técnico" (lógica de 21/12/2026). Funções puras, expostas em window.Calc
+   para os testes automáticos.
+   ===================================================================== */
+(()=>{
+const T=[ // faixas de entrada (3.1)
+ {a:0, d:0, c:7, x:30},
+ {a:20,d:0, c:10,x:30},
+ {a:30,d:7, c:12,x:30},
+ {a:40,d:10,c:15,x:28},
+ {a:50,d:15,c:20,x:28},
+ {a:60,d:20,c:25,x:18},
+ {a:90,d:25,c:25,x:4}
+];
+const MINP=300,EPS=1e-6;
+const cents=n=>Math.round(n*100)/100;
+const ceilC=n=>Math.ceil(n*100-EPS)/100;      // arredonda para cima no centavo, sem erro de ponto flutuante
+const AVf=V=>V>15000?30:V>10000?25:V>5000?20:15;
+const FD=V=>V>=10000?33:22;
+const CD=c=>c<=6?10:c<=12?7:5;
+const B=n=>n<=6?3:n<=12?2:n<=18?1:0;
+
+// Funções que dependem do valor, da campanha e da forma (boleto x cheque).
+function make(V,camp,forma){
+ const AV=AVf(V);
+ const disc=k=>Math.round((camp?T[k].c:T[k].d)*AV/30);
+ const cap=k=>k<6?Math.max(disc(k),disc(k+1)-1):disc(k);
+ const dT=(k,n)=>{const b=disc(k);return !b?0:k===6?b:Math.min(cap(k),b+B(n))};
+ const nMax=(S,k)=>Math.max(1,Math.min(T[k].x,forma==='cheque'?24:Infinity,Math.floor(S/MINP+1e-9)));
+ const plan=(k,p,n,Ef,pro)=>{
+  let d,F,E,S;
+  for(let i=0;i<6;i++){
+   d=pro?0:dT(k,n);F=V*(1-d/100);
+   E=Ef!=null?Math.min(Ef,F):F*p/100;S=F-E;
+   if(S<0.005){S=0;break}
+   const nx=nMax(S,k);if(n<=nx)break;n=nx;
+  }
+  return{d,F,E,S,n:S?n:0};
+ };
+ const eq=(q,k)=>ceilC(q*V*(1-disc(k)/100)/100);           // 3.7
+ const m20=cents(.2*V*(1-disc(1)/100));                      // 3.9
+ const E30=ceilC(.3*V);
+ return{AV,disc,cap,dT,nMax,plan,eq,m20,E30};
+}
+
+const isBo=fm=>fm==='boleto'||fm==='cheque';
+
+// Cálculo principal. st = {V, camp, forma, Ef, pay, cx, px, n0}
+function compute(st){
+ const V=Math.max(0,+st.V||0),fm=st.forma,camp=!!st.camp,e=make(V,camp,fm);
+ const base={fm,V,camp,bo:isBo(fm),pro:false,autoPro:false,k:6,disc:e.disc,cap:e.cap};
+ if(fm==='fin'){const d=FD(V),F=V*(1-d/100);return{...base,d,F,E:F,S:0,n:0,p:100,eco:V-F,show:V>0}}
+ if(fm==='cartao'){const c=Math.min(18,Math.max(1,+st.cx||18)),d=CD(c),F=V*(1-d/100);return{...base,c,d,F,E:F,S:0,n:0,p:100,eco:V-F,show:V>0}}
+ if(fm==='vista'){const d=e.AV,F=V*(1-d/100);return{...base,d,F,E:F,S:0,n:0,p:100,eco:V-F,show:V>0}}
+ // Boleto / cheque
+ const Ef=Math.max(0,+st.Ef||0),n0=+st.n0||99;
+ const autoPro=V>0&&V<=20000&&Ef>0&&Ef<e.m20-0.005;           // 3.9 ativação automática
+ if(autoPro||st.pay==='programada'){
+  const E=Math.min(V,Math.max(Ef,e.E30)),P=e.plan(2,0,n0,E,true);
+  const p=V>0?E/V*100:0,fp=Ef>0&&Ef<E-0.005?Ef:0;
+  return{...base,pro:true,autoPro,k:2,d:0,F:V,E,S:P.S,n:P.n,p,fp,valid:p+1e-9>=30&&p<=40+1e-9,eco:0,m20:e.m20,E30:e.E30,show:V>0&&Ef>0};
+ }
+ let k=0;                                                        // 3.6 faixa pelo valor em R$
+ for(let j=6;j>=0;j--){const FF=V*(1-e.dT(j,n0)/100);if(FF>0&&Ef/FF*100+1e-9>=T[j].a){k=j;break}}
+ const P=e.plan(k,0,n0,Ef,false),p=P.F>0?P.E/P.F*100:0;
+ return{...base,k,d:P.d,F:P.F,E:P.E,S:P.S,n:P.n,p,eco:V-P.F,
+  lowB:k===0&&V<=20000,oferta:k===0&&V>20000,m20:e.m20,E30:e.E30,show:V>0&&Ef>0};
+}
+
+// 3.13 Lista "Se o paciente melhorar a entrada". X = parcela pedida (ou 0).
+function melhorar(st,r,X){
+ if(!r.bo||!(r.V>0)||!(+st.Ef>0))return[];
+ const e=make(r.V,!!st.camp,st.forma),out=[];
+ for(let k=0;k<7;k++){
+  if(!e.disc(k))continue;
+  if(r.pro?T[k].a<30:T[k].a<=r.p+1e-9)continue;
+  const q=e.eq(T[k].a,k);let P=null;
+  if(X>=MINP)for(let n=1;n<=30;n++){const Q=e.plan(k,0,n,q,false);if(Q.S&&Q.n===n&&Q.S/n<=X+0.005){P=Q;break}}
+  if(!P)P=e.plan(k,0,99,q,false);
+  const eco=r.V-P.F;
+  // Correção: só lista faixas que realmente aumentam a economia (em campanha, 60% e 90% têm o mesmo desconto).
+  if(eco<=r.eco+0.005)continue;
+  out.push({k,a:T[k].a,ent:Math.ceil(P.E-EPS),eco,n:P.n,parc:P.n?P.S/P.n:0,d:P.d});
+ }
+ return out;
+}
+
+// 3.14 Quadro do resumo "Com mais R$ X de entrada, economize mais R$ Y".
+function quadro(r){
+ if(!r.bo||!r.show||r.pro||r.oferta||r.lowB||r.k>=6)return null;
+ const nt=r.k+1,nf=r.V*(1-r.disc(nt)/100),need=ceilC(nf*T[nt].a/100),falta=Math.max(0,need-r.E),Y=Math.max(0,r.F-nf);
+ if(Y<0.005)return null;                                        // correção: não mostra "economize mais R$ 0,00"
+ return{a:T[nt].a,nf,need,falta,Y};
+}
+
+// 4.3 Simulador da parcela: menor prazo em que a parcela cabe em X.
+function parcela(st,X){
+ if(!(X>0))return{vazio:true};
+ if(X<MINP)return{min:true};
+ for(let n=1;n<=30;n++){
+  const r=compute({...st,n0:n});
+  if(!r.S)return{quitado:true};
+  if(r.n===n&&r.S/n<=X+0.005)return{n,r};
+ }
+ const cur=compute({...st,n0:99}),V=+st.V||0,step=Math.max(10,Math.round(V/2000));
+ const sem={...st,pay:st.pay==='programada'?'Pix':st.pay,n0:99};
+ const fits=e=>{const r=compute({...sem,Ef:e});return !r.S||r.S/r.n<=X+0.005};
+ let need=null;
+ for(let e=Math.ceil(cur.E/10)*10;e<=V+step;e+=step){if(fits(Math.min(e,V))){need=Math.min(e,V);break}}
+ // Refina por bisseção: o documento usa só o passo, o que podia pedir até R$ ${step} a mais que o necessário.
+ if(need!=null){let lo=Math.max(0,need-step),hi=need;for(let i=0;i<40&&hi-lo>0.005;i++){const m=(lo+hi)/2;if(fits(m))hi=m;else lo=m}need=ceilC(hi)}
+ return{naoCabe:true,cur,minParc:ceilC(cur.S/cur.n),need};
+}
+
+const brl=n=>(Math.round(n*100)/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const brl0=n=>Math.round(n).toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0,minimumFractionDigits:0});
+const pc=n=>(Math.round(n*10)/10).toLocaleString('pt-BR')+'%';
+const PAYTXT={Pix:'no Pix',dinheiro:'em dinheiro','débito':'no débito',cheque:'em cheque','cartão':'no cartão'};
+const PP={Pix:'no Pix',dinheiro:'em dinheiro','débito':'no débito','crédito':'no crédito'};
+const PR={boleto:'no boleto','cartão':'no cartão'};
+
+// 3.9 Texto da entrada programada.
+function proTxt(r,st){
+ const px=+st.px||3,f1=PP[st.pp]||'',f2=PR[st.pr]||'';
+ if(r.fp)return `${brl(r.fp)}${f1?' '+f1:''} + ${px-1}x de ${brl((r.E-r.fp)/(px-1))}${f2?' '+f2:''}`;
+ const fs=[f1&&'1ª '+f1,f2&&'demais '+f2].filter(Boolean).join(', ');
+ return `${px}x de ${brl(r.E/px)}${fs?` (${fs})`:''}`;
+}
+
+function discTxt(r){
+ if(r.pro)return 'Sem desconto (entrada programada)';
+ if(!r.d)return 'Valor de tabela';
+ if(r.fm==='cartao')return `${r.d}% de desconto no cartão em ${r.c}x`;
+ if(r.fm==='fin')return `${r.d}% de desconto no financiamento`;
+ if(r.fm==='vista')return `${r.d}% de desconto à vista`;
+ const de=r.disc(r.k);
+ return `${r.d}% de desconto`+(r.d>de?` (${de}% pela entrada + ${r.d-de}% pelo prazo)`:'');
+}
+
+// 3.15 Proposta copiada.
+function proposta(r,st){
+ const nome=(st.nome||'').trim(),de=r.bo?r.disc(r.k):0,ch=r.fm==='cheque',L=[
+  nome?`Proposta para ${nome}`:'Proposta de tratamento',
+  `Valor de tabela: ${brl(r.V)}`,
+  r.d?`Desconto: ${r.d}%${r.bo&&r.d>de?` (${de}% pela entrada + ${r.d-de}% pelo prazo)`:''}${r.bo&&st.camp?' (condição de campanha)':''} · economia de ${brl(r.V-r.F)}`:null,
+  `Valor final: ${brl(r.F)}`
+ ].filter(Boolean);
+ if(r.fm==='cartao')L.push(`Pagamento: tudo no cartão em ${r.c}x de ${brl(r.F/r.c)}`);
+ else if(r.fm==='vista')L.push(`Pagamento: à vista ${PAYTXT[st.pay]||'no Pix'}`);
+ else if(r.fm==='fin')L.push(`Pagamento: financiamento bancário de ${brl(r.F)}, com parcelas definidas pelo banco`);
+ else{
+  const cx=+st.cx||1;
+  L.push(`Entrada: ${brl(r.E)} (${pc(r.p)}) `+(r.pro?`programada: ${proTxt(r,st)}`:st.pay==='cartão'?`no cartão em ${cx}x de ${brl(r.E/cx)}`:PAYTXT[st.pay]));
+  L.push(r.S?`Saldo: ${r.n}x de ${brl(r.S/r.n)} ${ch?'em cheques':'no boleto'}`:'Saldo: quitado na entrada');
+ }
+ if(!r.pro&&r.p+1e-9>=20)L.push('Pode iniciar todos os tratamentos.');
+ if(r.pro)L.push('Durante a entrada programada podem começar limpeza, extrações e restaurações. Os demais tratamentos começam após a entrada quitada.');
+ return L.join('\n');
+}
+
+window.Calc={T,MINP,make,compute,melhorar,quadro,parcela,proTxt,proposta,discTxt,brl,brl0,pc,ceilC};
+})();
+</script>
+
+<script>
+/* ===================== Interface ===================== */
+(()=>{
+const C=window.Calc,{brl,brl0,pc}=C,d=document,$=id=>d.getElementById(id);
+const RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Lê valores no padrão brasileiro: "18.000", "18.000,50", "18000", "R$ 1.234,56".
+function toNum(s){
+ s=String(s??'').replace(/[^\d.,]/g,'');if(!s)return 0;
+ const c=s.lastIndexOf(',');
+ if(c>=0)s=s.slice(0,c).replace(/[.,]/g,'')+'.'+s.slice(c+1).replace(/[.,]/g,'');
+ else{const q=s.split('.');if(q.length>2||(q.length===2&&q[1].length===3))s=q.join('')}
+ const n=parseFloat(s);return Number.isFinite(n)&&n>0?n:0;
+}
+const fmtIn=n=>n>0?n.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}):'';
+const radio=n=>d.querySelector(`input[name=${n}]:checked`)?.value||'';
+const setRadio=(n,v)=>{const i=d.querySelector(`input[name=${n}][value="${v}"]`);if(i)i.checked=true};
+// Só redesenha se mudou: assim um toque logo depois de digitar não se perde.
+const setHTML=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h}};
+
+let autoFlag=false,ajuste=null,lastR=null,mbUpd=()=>{};
+const state=()=>({V:toNum($('val').value),camp:$('camp').checked,forma:radio('forma'),Ef:toNum($('pretV').value),pay:radio('pay'),cx:+$('cx').value||1,px:+$('px').value||3,pp:radio('pp'),pr:radio('pr'),nome:$('pac').value});
+
+function cxOptions(max){
+ const cur=+$('cx').value||1,h=Array.from({length:max},(_,i)=>`<option value="${i+1}">${i+1}x</option>`).join('');
+ setHTML($('cx'),h);$('cx').value=Math.min(cur,max);
+}
+cxOptions(10);
+
+function render(){
+ let st=state();const bo=st.forma==='boleto'||st.forma==='cheque';
+ // Parcela pedida -> prazo (4.3)
+ const X=toNum($('parcV').value),hn=$('parcHint');let n0=99,pr=null;
+ if(bo&&st.V>0&&X>0){
+  pr=C.parcela(st,X);
+  if(pr.n)n0=pr.n;
+ }
+ let r=C.compute({...st,n0});
+ // Entrada programada automática (3.9): marca a opção; volta ao Pix quando a entrada sobe.
+ if(bo&&r.autoPro&&st.pay!=='programada'){setRadio('pay','programada');autoFlag=true}
+ else if(bo&&!r.autoPro&&autoFlag&&st.pay==='programada'){setRadio('pay','Pix');autoFlag=false;st=state();r=C.compute({...st,n0})}
+ else if(!r.autoPro)autoFlag=false;
+ st=state();lastR=r;
+
+ // Aviso da parcela
+ hn.hidden=true;hn.className='hint';
+ if(pr&&pr.min){hn.hidden=false;hn.classList.add('bad');hn.textContent=`A parcela mínima é ${brl(C.MINP)}.`}
+ else if(pr&&pr.n){hn.hidden=false;hn.classList.add('ok');
+  hn.innerHTML=ajuste?`Ajustado de ${brl(ajuste.from)} para ${brl(ajuste.to)}, a menor parcela com essa entrada.`+(ajuste.need?` Para parcela de até ${brl(ajuste.from)}, a entrada precisa ser de ${brl(ajuste.need)}. <button type="button" class="fix" id="useNeed" data-v="${ajuste.need}" data-x="${ajuste.from}">Usar entrada de ${brl(ajuste.need)}</button>`:'')
+   :`Parcela de até ${brl(X)}: fica em ${pr.n}x de ${brl(pr.r.S/pr.n)}.`;
+  if(ajuste)hn.className='hint bad'}
+ else if(pr&&pr.naoCabe){hn.hidden=false;hn.classList.add('bad');
+  hn.innerHTML=`Com essa entrada, a menor parcela é ${brl(pr.cur.S/pr.cur.n)} em ${pr.cur.n}x.`+(pr.need!=null?` Para parcela de até ${brl(X)}, a entrada precisa ser de ${brl(pr.need)}. <button type="button" class="fix" id="useNeed" data-v="${pr.need}">Usar entrada de ${brl(pr.need)}</button>`:'')}
+
+ // Visibilidade dos blocos
+ $('entSec').hidden=!bo;
+ $('paySec').hidden=false;
+ $('payBox').hidden=!(bo||st.forma==='vista');
+ $('payLab').textContent=bo?'Como paga a entrada':'Forma de pagamento';
+ $('wCar').hidden=$('wPro').hidden=!bo;
+ if(st.forma==='vista'&&!['Pix','dinheiro','débito','cheque'].includes(st.pay)){setRadio('pay','Pix');st=state()}
+ const carE=bo&&st.pay==='cartão';
+ $('cardBox').hidden=!(st.forma==='cartao'||carE);
+ $('cxLab').textContent=st.forma==='cartao'?'Parcelas no cartão (tratamento todo)':'Parcelas da entrada no cartão';
+ $('progBox').hidden=!(bo&&r.pro);
+ $('finTxt').hidden=st.forma!=='fin';
+ $('payP').textContent={vista:'Pix, dinheiro, débito ou cheque.',cartao:'Tratamento todo no cartão de crédito, sem boleto.',fin:'Financiamento bancário.'}[st.forma]||'Como o paciente paga a entrada.';
+ $('formaHint').textContent={vista:'Valor total de uma vez, com o maior desconto da tabela.',cartao:'Até 6x: 10% · 7 a 12x: 7% · 13 a 18x: 5% de desconto.',fin:'Desconto de 33% a partir de R$ 10.000 e de 22% abaixo disso.',boleto:'Entrada + saldo no boleto, até 30x, parcela mínima de R$ 300.',cheque:'Entrada + saldo em cheques, até 24x, parcela mínima de R$ 300.'}[st.forma];
+
+ // Botões de entrada 50/40/30 (3.7)
+ if(bo&&st.V>0){
+  const e=C.make(st.V,st.camp,st.forma);
+  setHTML($('pret'),[[50,4],[40,3],[30,2]].map(([q,k])=>{const v=Math.ceil(e.eq(q,k)-1e-6);return `<button type="button" data-e="${v}" class="${!r.pro&&r.k===k&&Math.abs(st.Ef-v)<0.5?'on':''}"><b>${brl0(v)}</b><small>${q}%</small></button>`}).join(''));
+ }else setHTML($('pret'),'<p class="hint" style="grid-column:1/-1;margin:0">Digite o valor do orçamento.</p>');
+
+ // Aviso de entrada programada automática
+ const ph=$('proHint');ph.hidden=!(bo&&r.autoPro);
+ if(r.autoPro)ph.textContent=`Abaixo do mínimo de 20% (${brl(r.m20)}): virou entrada programada de 30% (${brl(r.E30)}).`;
+
+ // Lista "melhorar a entrada" + card verde (3.12 e 3.13)
+ const rows=bo?C.melhorar(st,r,X>=C.MINP?X:0):[];
+ $('melBox').hidden=!rows.length;
+ setHTML($('mel'),rows.map(w=>`<button type="button" data-e="${w.ent}"><span class="e"><b>${brl0(w.ent)}</b><small>${w.a}% de entrada</small></span><span class="eco">${brl(w.eco)}<small>de economia</small></span><span class="p">${w.n}x de ${brl(w.parc)}<small>${w.d}% off</small></span></button>`).join(''));
+ const g=$('green'),w0=rows[0];g.hidden=!w0;
+ if(w0){
+  const X2=w0.ent-st.Ef,ja=r.eco>0.5&&!r.pro;
+  setHTML(g,`<b>Com mais ${brl(X2)} de entrada, o paciente economiza ${ja?`mais ${brl(w0.eco-r.eco)} (total ${brl(w0.eco)})`:brl(w0.eco)}</b><span>Entrada de ${brl(w0.ent)} (${w0.a}%) · ${w0.d}% off · ${w0.n}x de ${brl(w0.parc)}. Toque para usar.</span>`);
+  g.dataset.e=w0.ent;
+ }
+
+ // ===== Resumo (1.4) =====
+ const show=r.show,ch=st.forma==='cheque';
+ $('resEmpty').hidden=show;$('resBody').hidden=!show;
+ $('emptyTxt').textContent=!(st.V>0)?'Digite o valor do orçamento para montar a proposta.':'Informe a entrada que o paciente propõe, ou toque em 50%, 40% ou 30%.';
+ if(show){
+  $('tierTag').textContent={vista:'À vista',cartao:'Tudo no cartão de crédito',fin:'Financiamento bancário'}[st.forma]||(r.pro?'Entrada programada':(r.k===0?"Faixa até 20% de entrada":`Faixa de ${C.T[r.k].a}%${r.k<6?' a '+C.T[r.k+1].a+'%':' ou mais'} de entrada`));
+  $('campTag').hidden=!(st.camp&&bo&&!r.pro);
+  let k,v,s;
+  if(bo&&r.S){k='Parcela';v=brl(r.S/r.n);s=`em ${r.n}x ${ch?'em cheques':'no boleto'}`}
+  else if(bo){k='Entrada';v=brl(r.E);s='quitado na entrada, sem parcelas'}
+  else if(st.forma==='vista'){k='Valor a pagar';v=brl(r.F);s='à vista '+(PAY[st.pay]||'no Pix')}
+  else if(st.forma==='cartao'){k='Parcela';v=brl(r.F/r.c);s=`em ${r.c}x no cartão`}
+  else{k='Valor a financiar';v=brl(r.F);s='financiamento bancário · parcelas definidas pelo banco'}
+  $('hlK').textContent=k;$('hlV').textContent=v;$('hlS').textContent=s;
+  $('rowEnt').hidden=!bo;
+  if(bo){const cx=+st.cx||1;setHTML($('entLine'),`${brl(r.E)} (${pc(r.p)})<small>${carE?`${cx}x de ${brl(r.E/cx)} no cartão`:r.pro?C.proTxt(r,st)+' · entrada programada':PAY[st.pay]}</small>`)}
+  $('rowParc').hidden=!(bo&&r.S);
+  if(bo&&r.S)setHTML($('parcLine'),`${r.n}x de ${brl(r.S/r.n)}<small>${ch?'em cheques':'no boleto'} · total ${brl(r.S)}</small>`);
+  const all=!r.pro&&r.p+1e-9>=20,lim=r.pro&&r.valid;
+  $('rowIni').hidden=!(all||lim);
+  setHTML($('iniLine'),all?'Todos os tratamentos':'Limpeza, extrações e restaurações<small>demais tratamentos após quitar a entrada</small>');
+  // Quadro 3.14
+  const q=C.quadro(r),up=$('up');up.hidden=!q;
+  if(q)setHTML(up,`Com mais <b>${brl(q.falta)}</b> de entrada, economize mais <b>${brl(q.Y)}</b>. <button type="button" class="fix" data-e="${q.need}">Usar entrada de ${brl(q.need)}</button>`);
+  // Oferta / avisos (3.9 e 3.11)
+  const of=$('offer'),bad=r.lowB||(r.pro&&!r.valid);
+  of.hidden=!(r.lowB||r.oferta||(r.pro&&!r.valid));of.classList.toggle('bad',bad);
+  $('fixPro').hidden=!(r.lowB||r.oferta);$('fix20').hidden=!r.lowB;$('fix30').hidden=!(r.pro&&!r.valid);
+  $('offT').textContent=r.pro&&!r.valid?`A entrada programada precisa ficar entre 30% e 40% do valor (de ${brl(r.E30)} a ${brl(Math.floor(r.V*40)/100)}).`
+   :r.lowB?'Entrada abaixo de 20% só vale para orçamentos acima de R$ 20.000.'
+   :r.oferta?`Ofereça a entrada programada: 30% de entrada (${brl(r.E30)}) em até 3x de ${brl(r.E30/3)}, valor de tabela ${brl(r.V)}.`:'';
+  $('totK').textContent=r.d?'Valor total com desconto':'Valor total';
+  $('totV').textContent=brl(r.F);$('discLine').textContent=C.discTxt(r);
+  $('ecoBox').hidden=!(r.eco>0.005);$('ecoV').textContent=brl(r.eco);$('ecoS').textContent=`de ${brl(r.V)} por ${brl(r.F)}`;
+ }
+ const blk=!show||r.lowB||(r.pro&&!r.valid),cp=$('copy');
+ if(!cp._busy){cp.disabled=blk;cp.textContent=blk?(show?'Ajuste a condição para copiar':'Copiar proposta'):'Copiar proposta'}
+ // Barra do celular
+ $('mbarV').textContent=show?$('hlV').textContent:brl(0);
+ $('mbarS').textContent=show?$('hlK').textContent+' '+$('hlS').textContent:'Resumo da proposta';
+ mbUpd();
+}
+const PAY={Pix:'no Pix',dinheiro:'em dinheiro','débito':'no débito',cheque:'em cheque','cartão':'no cartão'};
+
+// Aplica uma entrada (botões, lista, card verde, quadro).
+function useEnt(v,x){
+ $('pretV').value=fmtIn(+v);
+ if(radio('pay')==='programada'&&!C.compute({...state(),pay:'Pix'}).autoPro){setRadio('pay','Pix');autoFlag=false}
+ if(x){$('parcV').value=fmtIn(+x)}
+ ajuste=null;render();
+}
+
+d.addEventListener('input',e=>{
+ const t=e.target;
+ if(t.id==='pretV'||t.id==='parcV')ajuste=null;                // digitar de novo cancela o "ajustado de"
+ if(t.id==='camp')try{localStorage.setItem('calc-camp',t.checked?'1':'0')}catch(_){}
+ if(t.name==='forma'){
+  const fm=t.value;
+  if(fm==='cartao'){cxOptions(18);$('cx').value=18}
+  else cxOptions(10);                                           // entrada no cartão: até 10x
+ }
+ if(t.name==='pay'&&t.value!=='programada')autoFlag=false;
+ render();
+});
+d.addEventListener('change',e=>{
+ const t=e.target;
+ if(t.id==='val'&&t.value.trim()!=='')t.value=fmtIn(toNum(t.value));
+ if(t.id==='pretV'&&t.value.trim()!=='')t.value=fmtIn(toNum(t.value));
+ if(t.id==='parcV'&&t.value.trim()!==''){
+  let X=toNum(t.value);const st=state(),bo=st.forma==='boleto'||st.forma==='cheque';
+  if(X>0&&X<C.MINP)X=C.MINP;                                     // abaixo do mínimo vira R$ 300...
+  if(bo&&st.V>0&&X>0){                                           // ...e, se não couber, vira a menor parcela possível
+   const pr=C.parcela(st,X);
+   if(pr.naoCabe){ajuste={from:X,to:pr.minParc,need:pr.need};X=pr.minParc}
+  }
+  t.value=fmtIn(X);
+ }
+ render();
+});
+d.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.id==='useNeed'){useEnt(b.dataset.v,b.dataset.x);return}
+ if(b.dataset.e&&(b.closest('#pret')||b.closest('#mel')||b.id==='green'||b.closest('#up'))){useEnt(b.dataset.e);return}
+ if(b.id==='fixPro'){setRadio('pay','programada');render();return}
+ if(b.id==='fix20'){const r=C.compute(state());useEnt(r.m20);return}
+ if(b.id==='fix30'){const r=C.compute(state());$('pretV').value=fmtIn(r.E30);render();return}
+ if(b.id==='copy'){copyNow();return}
+});
+// Rolagem do mouse não altera campo numérico: o campo perde o foco.
+d.addEventListener('wheel',()=>{const a=d.activeElement;if(a&&a.type==='number')a.blur()},{passive:true});
+
+let copyT=0;
+async function copyNow(){
+ const r=lastR,cp=$('copy');if(!r||cp.disabled)return;
+ const ok=await copyText(C.proposta(r,state()));
+ cp._busy=true;cp.textContent=ok?'Proposta copiada':'Não deu para copiar aqui';
+ clearTimeout(copyT);copyT=setTimeout(()=>{cp._busy=false;render()},2000);
+}
+async function copyText(s){
+ try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(s);return true}}catch(_){}
+ const ta=d.createElement('textarea');ta.value=s;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;top:0;left:0;opacity:0';
+ d.body.append(ta);ta.select();let ok=false;try{ok=d.execCommand('copy')}catch(_){}ta.remove();return ok;
+}
+
+// Resumo: gruda no topo quando cabe; se for mais alto que a janela, gruda pela base (botão Copiar sempre visível).
+const rs=$('resSec'),top=d.querySelector('.topbar');
+const fit=()=>rs.style.setProperty('--rt',Math.round(Math.min(top.offsetHeight+16,innerHeight-rs.offsetHeight-16))+'px');
+addEventListener('resize',fit);if('ResizeObserver' in window)new ResizeObserver(fit).observe(rs);fit();
+// Barra do celular: aparece enquanto o formulário está na tela e o resumo não.
+const mb=$('mbar'),flow=d.querySelector('.flow');
+if('IntersectionObserver' in window){
+ const vis=new Map(),upd=es=>{es.forEach(e=>vis.set(e.target,e.isIntersecting));mbUpd=()=>mb.classList.toggle('off',!vis.get(flow)||!!vis.get(rs)||!lastR||!lastR.show);mbUpd()};
+ new IntersectionObserver(upd).observe(flow);
+ new IntersectionObserver(upd,{rootMargin:'0px 0px -90px 0px'}).observe(rs);
+}
+d.addEventListener('click',e=>{const a=e.target.closest('a[href="#resSec"]');if(!a)return;e.preventDefault();rs.scrollIntoView({behavior:RM?'auto':'smooth',block:'start'})});
+
+try{if(localStorage.getItem('calc-camp')==='1')$('camp').checked=true}catch(_){}
+render();
+})();
+</script>
+</body>
+</html>
