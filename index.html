@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Calculadora de descontos</title>
+<script>document.documentElement.classList.add('js')</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -159,16 +160,67 @@ select{border:1.5px solid var(--line);border-radius:14px;background:var(--soft);
  .app{padding-bottom:110px}
 }
 @media(max-width:520px){.mel button{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.mel .p{grid-column:1/-1;text-align:start}}
+/* ============ Efeitos ============ */
+/* Fundo com parallax */
+.bg{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.orb{position:absolute;border-radius:50%;filter:blur(80px)}
+.o1{width:520px;height:520px;top:-160px;right:-140px;background:light-dark(rgba(124,58,237,.18),rgba(124,58,237,.34));animation:drift 16s ease-in-out infinite}
+.o2{width:460px;height:460px;top:55%;left:-180px;background:light-dark(rgba(14,116,144,.15),rgba(34,211,238,.18));animation:drift 19s ease-in-out infinite reverse}
+.o3{width:280px;height:280px;top:35%;left:45%;background:light-dark(rgba(236,72,153,.08),rgba(236,72,153,.13));animation:drift 13s ease-in-out infinite}
+@keyframes drift{0%,100%{transform:translate(0,0)}50%{transform:translate(36px,-28px) scale(1.06)}}
+.gridlines{position:absolute;inset:-30% 0;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:56px 56px;-webkit-mask-image:radial-gradient(ellipse 70% 50% at 70% 20%,#000,transparent 75%);mask-image:radial-gradient(ellipse 70% 50% at 70% 20%,#000,transparent 75%);opacity:.6}
+[data-speed]{translate:0 var(--py,0px);will-change:translate}
+/* Scroll reveal: os cartões entram em sequência (stagger) */
+.js [data-reveal]{opacity:0;transform:translateY(26px);transition:opacity .7s var(--ease),transform .8s var(--ease),border-color .3s,box-shadow .3s;transition-delay:calc(min(var(--i,0),6) * 90ms),calc(min(var(--i,0),6) * 90ms),0s,0s}
+@media(min-width:980px){.js [data-reveal=right]{transform:translateX(34px)}}   /* no celular o resumo fica embaixo: entra subindo */
+.js [data-reveal].is-in{opacity:1;transform:none}
+.js [data-reveal].done{transition-delay:0s}
+/* Stagger nas listas que mudam (botões de entrada, lista de melhora, linhas do resumo) */
+.anim>*{animation:rise .55s var(--ease) both;animation-delay:calc(min(var(--i,0),8) * 60ms)}
+@keyframes rise{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+/* Transição do resumo ao trocar a forma de pagamento */
+.res.swap{animation:swap .55s var(--ease)}
+@keyframes swap{0%{opacity:.35;transform:scale(.985);filter:blur(4px)}100%{opacity:1;transform:none;filter:none}}
+/* Scroll spy no topo */
+.spy{position:relative;display:flex;gap:2px;padding:4px;border-radius:999px;background:var(--soft);border:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.spy::-webkit-scrollbar{display:none}
+.spy a{position:relative;z-index:1;flex:none;display:inline-flex;align-items:center;min-height:36px;padding:0 13px;border-radius:999px;color:var(--mut);text-decoration:none;font-weight:600;font-size:14px;white-space:nowrap;transition:color .35s}
+.spy a:hover{color:var(--ink)}
+.spy a.on{color:#fff}
+.spy .ind{position:absolute;z-index:0;top:4px;left:0;height:36px;width:0;border-radius:999px;background:var(--grad);opacity:0;transition:transform .5s var(--ease),width .5s var(--ease),opacity .3s}
+.readbar{position:absolute;left:0;bottom:-1px;height:2px;width:100%;transform-origin:0 50%;transform:scaleX(var(--p,0));background:var(--grad)}
+@media(min-width:980px){.spy a[href="#resSec"]{display:none}}   /* no computador o resumo está sempre à vista */
+@media(max-width:979px){.brand .bt{display:none}.nav-in small{display:none}}
+@media(max-width:420px){.spy a{padding:0 10px;font-size:13px}}
+
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<header class="topbar"><div class="nav-in"><span class="brand"><span class="logo" aria-hidden="true">%</span>Calculadora de descontos</span><small>Valores sem juros</small></div></header>
+<div class="bg" aria-hidden="true">
+ <div class="gridlines" data-speed=".12"></div>
+ <span class="orb o1" data-speed=".3"></span>
+ <span class="orb o2" data-speed="-.18"></span>
+ <span class="orb o3" data-speed=".5"></span>
+</div>
+
+<header class="topbar"><div class="nav-in">
+ <span class="brand"><span class="logo" aria-hidden="true">%</span><span class="bt">Calculadora de descontos</span></span>
+ <nav aria-label="Etapas da calculadora"><div class="spy" id="spy">
+  <span class="ind" aria-hidden="true"></span>
+  <a href="#orc">Orçamento</a>
+  <a href="#forma">Forma</a>
+  <a href="#entSec">Entrada</a>
+  <a href="#paySec">Pagamento</a>
+  <a href="#resSec">Resumo</a>
+ </div></nav>
+ <small>Valores sem juros</small>
+</div><div class="readbar" id="readbar" aria-hidden="true"></div></header>
 
 <main class="app">
  <div class="flow">
 
-  <section class="stepc" aria-labelledby="s1T">
+  <section class="stepc" id="orc" data-reveal style="--i:0" aria-labelledby="s1T">
    <header class="sc-h"><div><h2 id="s1T">Orçamento</h2><p>Comece pelo valor do tratamento.</p></div></header>
    <div class="f">
     <label for="pac">Paciente <span class="hint">(opcional, vai na proposta copiada)</span></label>
@@ -181,7 +233,7 @@ select{border:1.5px solid var(--line);border-radius:14px;background:var(--soft);
    <label class="tog" for="camp"><span><b>Campanha ativa</b><span class="hint">Usa os descontos de campanha nas faixas de entrada</span></span><input id="camp" type="checkbox"></label>
   </section>
 
-  <section class="stepc" aria-labelledby="s2T">
+  <section class="stepc" id="forma" data-reveal style="--i:1" aria-labelledby="s2T">
    <header class="sc-h"><div><h2 id="s2T">Como o paciente quer investir?</h2><p>Pergunte antes de mostrar valores.</p></div></header>
    <div class="seg forma" role="radiogroup" aria-labelledby="s2T">
     <input type="radio" name="forma" id="fVis" value="vista"><label for="fVis">À vista</label>
@@ -193,7 +245,7 @@ select{border:1.5px solid var(--line);border-radius:14px;background:var(--soft);
    <p class="hint" id="formaHint" style="margin:12px 0 0"></p>
   </section>
 
-  <section class="stepc" id="entSec" aria-labelledby="s3T">
+  <section class="stepc" id="entSec" data-reveal style="--i:2" aria-labelledby="s3T">
    <header class="sc-h"><div><h2 id="s3T">Entrada e parcela</h2><p>Negocie com o paciente.</p></div></header>
    <div class="f">
     <span class="lab">Quanto o paciente pretende dar de entrada?</span>
@@ -215,7 +267,7 @@ select{border:1.5px solid var(--line);border-radius:14px;background:var(--soft);
    </div>
   </section>
 
-  <section class="stepc" id="paySec" aria-labelledby="s4T">
+  <section class="stepc" id="paySec" data-reveal style="--i:3" aria-labelledby="s4T">
    <header class="sc-h"><div><h2 id="s4T">Pagamento</h2><p id="payP">Como o paciente paga.</p></div></header>
    <div class="f" id="payBox">
     <span class="lab" id="payLab">Como paga a entrada</span>
@@ -252,12 +304,12 @@ select{border:1.5px solid var(--line);border-radius:14px;background:var(--soft);
   </section>
  </div>
 
- <aside aria-label="Resumo da proposta" aria-live="polite" id="resSec">
+ <aside aria-label="Resumo da proposta" aria-live="polite" id="resSec" data-reveal="right" style="--i:1">
   <div class="res" id="res">
    <div class="empty" id="resEmpty"><h2>Resumo da proposta</h2><p id="emptyTxt" style="margin:0"></p></div>
    <div id="resBody" hidden style="display:grid;gap:inherit">
     <div class="tags"><span class="tag" id="tierTag"></span><span class="tag camp" id="campTag" hidden>Campanha</span></div>
-    <div class="hl"><div class="k" id="hlK"></div><div class="big" id="hlV"></div><div class="sub" id="hlS"></div></div>
+    <div class="hl"><div class="k" id="hlK"></div><div class="big"><span id="hlV" aria-hidden="true"></span><span class="sr" id="hlVSr"></span></div><div class="sub" id="hlS"></div></div>
     <div class="lines">
      <div id="rowEnt"><span>Entrada</span><b id="entLine"></b></div>
      <div id="rowParc"><span>Parcela</span><b id="parcLine"></b></div>
@@ -265,8 +317,8 @@ select{border:1.5px solid var(--line);border-radius:14px;background:var(--soft);
     </div>
     <div class="up" id="up" hidden></div>
     <div class="up" id="offer" hidden><span id="offT"></span><br><button type="button" class="fix" id="fixPro" hidden>Usar entrada programada</button> <button type="button" class="fix" id="fix20" hidden>Ajustar para 20% à vista</button> <button type="button" class="fix" id="fix30" hidden>Ajustar para 30%</button></div>
-    <div class="tot"><span id="totK">Valor total</span><b><span id="totV"></span><small id="discLine"></small></b></div>
-    <div class="ecob" id="ecoBox"><span>Economia</span><b id="ecoV"></b><small id="ecoS"></small></div>
+    <div class="tot"><span id="totK">Valor total</span><b><span id="totV" aria-hidden="true"></span><span class="sr" id="totVSr"></span><small id="discLine"></small></b></div>
+    <div class="ecob" id="ecoBox"><span>Economia</span><b><span id="ecoV" aria-hidden="true"></span><span class="sr" id="ecoVSr"></span></b><small id="ecoS"></small></div>
    </div>
    <button class="copy" id="copy" type="button">Copiar proposta</button>
   </div>
@@ -442,6 +494,89 @@ window.Calc={T,MINP,make,compute,melhorar,quadro,parcela,proTxt,proposta,discTxt
 </script>
 
 <script>
+/* ===== Efeitos: count-up, transição, scroll reveal + stagger, parallax, scroll spy, smooth scroll ===== */
+(()=>{
+const d=document;
+const RM=!window.matchMedia||matchMedia('(prefers-reduced-motion: reduce)').matches;
+const raf=window.requestAnimationFrame?f=>requestAnimationFrame(f):null;
+const brl=n=>(Math.round(n*100)/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const ease=t=>1-Math.pow(1-t,3);
+
+// Count-up: o número corre do valor anterior até o novo. Leitor de tela recebe só o valor final.
+const countTo=(el,v,fmt=brl)=>{
+ if(!el)return;
+ const sr=d.getElementById(el.id+'Sr');if(sr)sr.textContent=fmt(v);
+ if(el._raf&&window.cancelAnimationFrame)cancelAnimationFrame(el._raf);
+ const from=el._cur??0;
+ if(RM||!raf||Math.abs(v-from)<0.005){el._cur=v;el.textContent=fmt(v);return}
+ const dur=el._seen?480:1000,t0=performance.now();el._seen=1;
+ const step=now=>{const k=Math.min(1,(now-t0)/dur);el._cur=from+(v-from)*ease(k);el.textContent=fmt(k<1?el._cur:v);if(k<1)el._raf=raf(step);else el._cur=v};
+ el._raf=raf(step);
+};
+// Stagger: os filhos entram um depois do outro.
+const stagger=el=>{
+ if(!el||RM)return;
+ [...el.children].forEach((c,i)=>c.style.setProperty('--i',i));
+ el.classList.remove('anim');void el.offsetWidth;el.classList.add('anim');
+ clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('anim'),1100);
+};
+// Transição do resumo ao trocar a forma de pagamento.
+const swapFx=()=>{const r=d.getElementById('res');if(!r||RM)return;r.classList.remove('swap');void r.offsetWidth;r.classList.add('swap')};
+window.Fx={countTo,stagger,swapFx};
+
+addEventListener('DOMContentLoaded',()=>{
+ // Scroll reveal
+ const rev=[...d.querySelectorAll('[data-reveal]')];
+ const show=el=>{el.classList.add('is-in');setTimeout(()=>el.classList.add('done'),1500)};
+ if(RM||!('IntersectionObserver' in window))rev.forEach(el=>el.classList.add('is-in','done'));
+ else{const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){show(e.target);io.unobserve(e.target)}}),{rootMargin:'0px 0px -4% 0px'});rev.forEach(el=>io.observe(el))}
+
+ // Parallax do fundo, barra de leitura e scroll spy
+ const par=[...d.querySelectorAll('[data-speed]')],bar=d.getElementById('readbar'),spy=d.getElementById('spy');
+ const ind=spy&&spy.querySelector('.ind'),links=spy?[...spy.querySelectorAll('a')]:[];
+ let cur='',tick=false;
+ const setActive=a=>{
+  links.forEach(x=>{const on=x===a;x.classList.toggle('on',on);if(on)x.setAttribute('aria-current','true');else x.removeAttribute('aria-current')});
+  if(!a||!ind){if(ind)ind.style.opacity=0;return}
+  ind.style.width=a.offsetWidth+'px';ind.style.transform=`translateX(${a.offsetLeft}px)`;ind.style.opacity=1;
+  if(spy.scrollWidth>spy.clientWidth)spy.scrollTo({left:a.offsetLeft-24,behavior:RM?'auto':'smooth'});
+ };
+ const frame=()=>{
+  tick=false;
+  const y=scrollY,vh=innerHeight,max=d.documentElement.scrollHeight-vh;
+  bar&&bar.style.setProperty('--p',max>0?(y/max).toFixed(4):0);
+  if(!RM)par.forEach(el=>el.style.setProperty('--py',(-y*+el.dataset.speed).toFixed(1)+'px'));
+  // Só as etapas visíveis (a Entrada some no à vista, por exemplo) e os links que aparecem.
+  const vis=links.filter(a=>{const s=d.querySelector(a.getAttribute('href'));a.hidden=!s||s.hidden;return !a.hidden&&a.offsetParent!==null});
+  let act=vis[0]||null;
+  vis.forEach(a=>{const s=d.querySelector(a.getAttribute('href'));if(s.getBoundingClientRect().top<=vh*.4)act=a});
+  if(y>=max-4&&vis.length)act=vis[vis.length-1];
+  const key=act?act.getAttribute('href')+act.offsetLeft:'';
+  if(key!==cur){cur=key;setActive(act)}
+ };
+ const onScroll=()=>{if(!tick){tick=true;raf?raf(frame):frame()}};
+ addEventListener('scroll',onScroll,{passive:true});
+ addEventListener('resize',()=>{cur='';onScroll()});
+ // A troca de forma esconde/mostra etapas: atualiza o spy.
+ d.addEventListener('change',()=>{cur='';onScroll()});
+ frame();
+
+ // Smooth scroll nas âncoras, com foco no destino para teclado e leitor de tela.
+ d.addEventListener('click',e=>{
+  const a=e.target.closest('a[href^="#"]');if(!a)return;
+  const id=a.getAttribute('href');if(id.length<2)return;
+  const t=d.querySelector(id);if(!t)return;
+  e.preventDefault();
+  t.scrollIntoView({behavior:RM?'auto':'smooth',block:'start'});
+  if(history.replaceState)history.replaceState(null,'',id);
+  if(!t.hasAttribute('tabindex'))t.setAttribute('tabindex','-1');
+  setTimeout(()=>t.focus({preventScroll:true}),RM?0:650);
+ });
+});
+})();
+</script>
+
+<script>
 /* ===================== Interface ===================== */
 (()=>{
 const C=window.Calc,{brl,brl0,pc}=C,d=document,$=id=>d.getElementById(id);
@@ -458,9 +593,10 @@ const fmtIn=n=>n>0?n.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFrac
 const radio=n=>d.querySelector(`input[name=${n}]:checked`)?.value||'';
 const setRadio=(n,v)=>{const i=d.querySelector(`input[name=${n}][value="${v}"]`);if(i)i.checked=true};
 // Só redesenha se mudou: assim um toque logo depois de digitar não se perde.
-const setHTML=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h}};
+const setHTML=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h;return true}return false};
 
-let autoFlag=false,ajuste=null,lastR=null,mbUpd=()=>{};
+let autoFlag=false,ajuste=null,lastR=null,mbUpd=()=>{},hl={k:'',v:0,s:''},resKey='';
+const {countTo,stagger,swapFx}=window.Fx;
 const state=()=>({V:toNum($('val').value),camp:$('camp').checked,forma:radio('forma'),Ef:toNum($('pretV').value),pay:radio('pay'),cx:+$('cx').value||1,px:+$('px').value||3,pp:radio('pp'),pr:radio('pr'),nome:$('pac').value});
 
 function cxOptions(max){
@@ -512,7 +648,9 @@ function render(){
  // Botões de entrada 50/40/30 (3.7)
  if(bo&&st.V>0){
   const e=C.make(st.V,st.camp,st.forma);
-  setHTML($('pret'),[[50,4],[40,3],[30,2]].map(([q,k])=>{const v=Math.ceil(e.eq(q,k)-1e-6);return `<button type="button" data-e="${v}" class="${!r.pro&&r.k===k&&Math.abs(st.Ef-v)<0.5?'on':''}"><b>${brl0(v)}</b><small>${q}%</small></button>`}).join(''));
+  const vals=[[50,4],[40,3],[30,2]].map(([q,k])=>[q,k,Math.ceil(e.eq(q,k)-1e-6)]),pk=vals.map(x=>x[2]).join();
+  setHTML($('pret'),vals.map(([q,k,v])=>`<button type="button" data-e="${v}" class="${!r.pro&&r.k===k&&Math.abs(st.Ef-v)<0.5?'on':''}"><b>${brl0(v)}</b><small>${q}%</small></button>`).join(''));
+  if(pk!==$('pret')._k){$('pret')._k=pk;stagger($('pret'))}
  }else setHTML($('pret'),'<p class="hint" style="grid-column:1/-1;margin:0">Digite o valor do orçamento.</p>');
 
  // Aviso de entrada programada automática
@@ -522,7 +660,7 @@ function render(){
  // Lista "melhorar a entrada" + card verde (3.12 e 3.13)
  const rows=bo?C.melhorar(st,r,X>=C.MINP?X:0):[];
  $('melBox').hidden=!rows.length;
- setHTML($('mel'),rows.map(w=>`<button type="button" data-e="${w.ent}"><span class="e"><b>${brl0(w.ent)}</b><small>${w.a}% de entrada</small></span><span class="eco">${brl(w.eco)}<small>de economia</small></span><span class="p">${w.n}x de ${brl(w.parc)}<small>${w.d}% off</small></span></button>`).join(''));
+ if(setHTML($('mel'),rows.map(w=>`<button type="button" data-e="${w.ent}"><span class="e"><b>${brl0(w.ent)}</b><small>${w.a}% de entrada</small></span><span class="eco">${brl(w.eco)}<small>de economia</small></span><span class="p">${w.n}x de ${brl(w.parc)}<small>${w.d}% off</small></span></button>`).join('')))stagger($('mel'));
  const g=$('green'),w0=rows[0];g.hidden=!w0;
  if(w0){
   const X2=w0.ent-st.Ef,ja=r.eco>0.5&&!r.pro;
@@ -538,12 +676,13 @@ function render(){
   $('tierTag').textContent={vista:'À vista',cartao:'Tudo no cartão de crédito',fin:'Financiamento bancário'}[st.forma]||(r.pro?'Entrada programada':(r.k===0?"Faixa até 20% de entrada":`Faixa de ${C.T[r.k].a}%${r.k<6?' a '+C.T[r.k+1].a+'%':' ou mais'} de entrada`));
   $('campTag').hidden=!(st.camp&&bo&&!r.pro);
   let k,v,s;
-  if(bo&&r.S){k='Parcela';v=brl(r.S/r.n);s=`em ${r.n}x ${ch?'em cheques':'no boleto'}`}
-  else if(bo){k='Entrada';v=brl(r.E);s='quitado na entrada, sem parcelas'}
-  else if(st.forma==='vista'){k='Valor a pagar';v=brl(r.F);s='à vista '+(PAY[st.pay]||'no Pix')}
-  else if(st.forma==='cartao'){k='Parcela';v=brl(r.F/r.c);s=`em ${r.c}x no cartão`}
-  else{k='Valor a financiar';v=brl(r.F);s='financiamento bancário · parcelas definidas pelo banco'}
-  $('hlK').textContent=k;$('hlV').textContent=v;$('hlS').textContent=s;
+  if(bo&&r.S){k='Parcela';v=r.S/r.n;s=`em ${r.n}x ${ch?'em cheques':'no boleto'}`}
+  else if(bo){k='Entrada';v=r.E;s='quitado na entrada, sem parcelas'}
+  else if(st.forma==='vista'){k='Valor a pagar';v=r.F;s='à vista '+(PAY[st.pay]||'no Pix')}
+  else if(st.forma==='cartao'){k='Parcela';v=r.F/r.c;s=`em ${r.c}x no cartão`}
+  else{k='Valor a financiar';v=r.F;s='financiamento bancário · parcelas definidas pelo banco'}
+  hl={k,v,s};
+  $('hlK').textContent=k;countTo($('hlV'),v);$('hlS').textContent=s;
   $('rowEnt').hidden=!bo;
   if(bo){const cx=+st.cx||1;setHTML($('entLine'),`${brl(r.E)} (${pc(r.p)})<small>${carE?`${cx}x de ${brl(r.E/cx)} no cartão`:r.pro?C.proTxt(r,st)+' · entrada programada':PAY[st.pay]}</small>`)}
   $('rowParc').hidden=!(bo&&r.S);
@@ -562,14 +701,16 @@ function render(){
    :r.lowB?'Entrada abaixo de 20% só vale para orçamentos acima de R$ 20.000.'
    :r.oferta?`Ofereça a entrada programada: 30% de entrada (${brl(r.E30)}) em até 3x de ${brl(r.E30/3)}, valor de tabela ${brl(r.V)}.`:'';
   $('totK').textContent=r.d?'Valor total com desconto':'Valor total';
-  $('totV').textContent=brl(r.F);$('discLine').textContent=C.discTxt(r);
-  $('ecoBox').hidden=!(r.eco>0.005);$('ecoV').textContent=brl(r.eco);$('ecoS').textContent=`de ${brl(r.V)} por ${brl(r.F)}`;
+  countTo($('totV'),r.F);$('discLine').textContent=C.discTxt(r);
+  $('ecoBox').hidden=!(r.eco>0.005);countTo($('ecoV'),r.eco);$('ecoS').textContent=`de ${brl(r.V)} por ${brl(r.F)}`;
  }
  const blk=!show||r.lowB||(r.pro&&!r.valid),cp=$('copy');
  if(!cp._busy){cp.disabled=blk;cp.textContent=blk?(show?'Ajuste a condição para copiar':'Copiar proposta'):'Copiar proposta'}
  // Barra do celular
- $('mbarV').textContent=show?$('hlV').textContent:brl(0);
- $('mbarS').textContent=show?$('hlK').textContent+' '+$('hlS').textContent:'Resumo da proposta';
+ countTo($('mbarV'),show?hl.v:0);
+ $('mbarS').textContent=show?hl.k+' '+hl.s:'Resumo da proposta';
+ // Stagger: as linhas do resumo entram em sequência quando a proposta aparece ou muda de forma.
+ const rk=show?st.forma+'|'+r.pro:'';if(rk!==resKey){resKey=rk;if(show)stagger(d.querySelector('#resBody .lines'))}
  mbUpd();
 }
 const PAY={Pix:'no Pix',dinheiro:'em dinheiro','débito':'no débito',cheque:'em cheque','cartão':'no cartão'};
@@ -587,7 +728,7 @@ d.addEventListener('input',e=>{
  if(t.id==='pretV'||t.id==='parcV')ajuste=null;                // digitar de novo cancela o "ajustado de"
  if(t.id==='camp')try{localStorage.setItem('calc-camp',t.checked?'1':'0')}catch(_){}
  if(t.name==='forma'){
-  const fm=t.value;
+  const fm=t.value;swapFx();
   if(fm==='cartao'){cxOptions(18);$('cx').value=18}
   else cxOptions(10);                                           // entrada no cartão: até 10x
  }
@@ -645,7 +786,6 @@ if('IntersectionObserver' in window){
  new IntersectionObserver(upd).observe(flow);
  new IntersectionObserver(upd,{rootMargin:'0px 0px -90px 0px'}).observe(rs);
 }
-d.addEventListener('click',e=>{const a=e.target.closest('a[href="#resSec"]');if(!a)return;e.preventDefault();rs.scrollIntoView({behavior:RM?'auto':'smooth',block:'start'})});
 
 try{if(localStorage.getItem('calc-camp')==='1')$('camp').checked=true}catch(_){}
 render();
