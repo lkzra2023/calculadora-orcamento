@@ -230,6 +230,7 @@ select{border:1.5px solid var(--line);border-radius:14px;background:var(--soft);
     <label for="val">Valor do orçamento</label>
     <div class="in"><span>R$</span><input id="val" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex.: 18.000,00"></div>
    </div>
+   <label class="tog" for="rel" style="margin-bottom:10px"><span><b>Condição do relacionamento</b><span class="hint">Melhora a negociação: desconto entre o normal e o de campanha</span></span><input id="rel" type="checkbox"></label>
    <label class="tog" for="camp"><span><b>Campanha ativa</b><span class="hint">Usa os descontos de campanha nas faixas de entrada</span></span><input id="camp" type="checkbox"></label>
   </section>
 
@@ -298,7 +299,7 @@ select{border:1.5px solid var(--line);border-radius:14px;background:var(--soft);
       <input type="radio" name="pr" id="prBol" value="boleto"><label for="prBol">Boleto</label>
       <input type="radio" name="pr" id="prCar" value="cartão"><label for="prCar">Cartão</label>
      </div></div>
-    <p class="hint" style="margin:0">Para quem não consegue pagar a entrada de uma vez: fecha entre 30% e 40%, sem desconto. Enquanto ela é paga, podem começar <b>limpeza, extrações e restaurações</b>; os demais tratamentos começam após a quitação.</p>
+    <p class="hint" style="margin:0">Para quem não consegue pagar a entrada de uma vez: fecha entre 30% e 40%, em até 3x, com o desconto da faixa de 30%. Enquanto ela é paga, podem começar <b>limpeza, extrações e restaurações</b>; os demais tratamentos começam após a quitação.</p>
    </div>
    <p class="hint" id="finTxt" hidden style="margin:0">O banco paga a clínica à vista e parcela para o paciente. O trâmite é feito aqui na clínica. Nada a preencher.</p>
   </section>
@@ -330,7 +331,9 @@ select{border:1.5px solid var(--line);border-radius:14px;background:var(--soft);
 <script>
 /* =====================================================================
    Motor de cálculo: segue o documento "Calculadora de Descontos — Backup
-   técnico" (lógica de 21/12/2026). Funções puras, expostas em window.Calc
+   técnico" (lógica de 21/12/2026), com as regras novas do chefe:
+   condição do relacionamento e entrada programada com o desconto da
+   faixa de 30%. Funções puras, expostas em window.Calc
    para os testes automáticos.
    ===================================================================== */
 (()=>{
@@ -352,16 +355,17 @@ const CD=c=>c<=6?10:c<=12?7:5;
 const B=n=>n<=6?3:n<=12?2:n<=18?1:0;
 
 // Funções que dependem do valor, da campanha e da forma (boleto x cheque).
-function make(V,camp,forma){
+// Relacionamento: no meio do caminho entre o desconto normal e o de campanha (não vale junto com a campanha).
+function make(V,camp,forma,rel){
  const AV=AVf(V);
- const disc=k=>Math.round((camp?T[k].c:T[k].d)*AV/30);
+ const disc=k=>Math.round((camp?T[k].c:rel?(T[k].d+T[k].c)/2:T[k].d)*AV/30);
  const cap=k=>k<6?Math.max(disc(k),disc(k+1)-1):disc(k);
  const dT=(k,n)=>{const b=disc(k);return !b?0:k===6?b:Math.min(cap(k),b+B(n))};
  const nMax=(S,k)=>Math.max(1,Math.min(T[k].x,forma==='cheque'?24:Infinity,Math.floor(S/MINP+1e-9)));
- const plan=(k,p,n,Ef,pro)=>{
+ const plan=(k,p,n,Ef)=>{
   let d,F,E,S;
   for(let i=0;i<6;i++){
-   d=pro?0:dT(k,n);F=V*(1-d/100);
+   d=dT(k,n);F=V*(1-d/100);
    E=Ef!=null?Math.min(Ef,F):F*p/100;S=F-E;
    if(S<0.005){S=0;break}
    const nx=nMax(S,k);if(n<=nx)break;n=nx;
@@ -370,16 +374,18 @@ function make(V,camp,forma){
  };
  const eq=(q,k)=>ceilC(q*V*(1-disc(k)/100)/100);           // 3.7
  const m20=cents(.2*V*(1-disc(1)/100));                      // 3.9
- const E30=ceilC(.3*V);
- return{AV,disc,cap,dT,nMax,plan,eq,m20,E30};
+ const E30=eq(30,2);                                          // 30% do valor com o desconto da faixa de 30%
+ // Faixa pela entrada em R$ (3.6): a % é sobre o valor com desconto.
+ const faixa=(Ef,n0)=>{for(let j=6;j>=0;j--){const FF=V*(1-dT(j,n0)/100);if(FF>0&&Ef/FF*100+1e-9>=T[j].a)return j}return 0};
+ return{AV,disc,cap,dT,nMax,plan,eq,m20,E30,faixa};
 }
 
 const isBo=fm=>fm==='boleto'||fm==='cheque';
 
-// Cálculo principal. st = {V, camp, forma, Ef, pay, cx, px, n0}
+// Cálculo principal. st = {V, camp, rel, forma, Ef, pay, cx, px, n0}
 function compute(st){
- const V=Math.max(0,+st.V||0),fm=st.forma,camp=!!st.camp,e=make(V,camp,fm);
- const base={fm,V,camp,bo:isBo(fm),pro:false,autoPro:false,k:6,disc:e.disc,cap:e.cap};
+ const V=Math.max(0,+st.V||0),fm=st.forma,camp=!!st.camp,rel=!camp&&!!st.rel,e=make(V,camp,fm,rel);
+ const base={fm,V,camp,rel,bo:isBo(fm),pro:false,autoPro:false,k:6,disc:e.disc,cap:e.cap};
  if(fm==='fin'){const d=FD(V),F=V*(1-d/100);return{...base,d,F,E:F,S:0,n:0,p:100,eco:V-F,show:V>0}}
  if(fm==='cartao'){const c=Math.min(18,Math.max(1,+st.cx||18)),d=CD(c),F=V*(1-d/100);return{...base,c,d,F,E:F,S:0,n:0,p:100,eco:V-F,show:V>0}}
  if(fm==='vista'){const d=e.AV,F=V*(1-d/100);return{...base,d,F,E:F,S:0,n:0,p:100,eco:V-F,show:V>0}}
@@ -387,13 +393,14 @@ function compute(st){
  const Ef=Math.max(0,+st.Ef||0),n0=+st.n0||99;
  const autoPro=V>0&&V<=20000&&Ef>0&&Ef<e.m20-0.005;           // 3.9 ativação automática
  if(autoPro||st.pay==='programada'){
-  const E=Math.min(V,Math.max(Ef,e.E30)),P=e.plan(2,0,n0,E,true);
-  const p=V>0?E/V*100:0,fp=Ef>0&&Ef<E-0.005?Ef:0;
-  return{...base,pro:true,autoPro,k:2,d:0,F:V,E,S:P.S,n:P.n,p,fp,valid:p+1e-9>=30&&p<=40+1e-9,eco:0,m20:e.m20,E30:e.E30,show:V>0&&Ef>0};
+  // Entrada programada: no mínimo 30%, em até 3x, com o desconto da faixa de 30% (normal,
+  // relacionamento ou campanha) e o extra por prazo. Só vale se fechar entre 30% e 40%.
+  const E0=Math.max(Ef,e.E30),k=e.faixa(E0,n0),P=e.plan(k,0,n0,E0);
+  const p=P.F>0?P.E/P.F*100:0,fp=Ef>0&&Ef<P.E-0.005?Ef:0;
+  return{...base,pro:true,autoPro,k,d:P.d,F:P.F,E:P.E,S:P.S,n:P.n,p,fp,valid:k===2,eco:V-P.F,m20:e.m20,E30:e.E30,show:V>0&&Ef>0};
  }
- let k=0;                                                        // 3.6 faixa pelo valor em R$
- for(let j=6;j>=0;j--){const FF=V*(1-e.dT(j,n0)/100);if(FF>0&&Ef/FF*100+1e-9>=T[j].a){k=j;break}}
- const P=e.plan(k,0,n0,Ef,false),p=P.F>0?P.E/P.F*100:0;
+ const k=e.faixa(Ef,n0);                                         // 3.6 faixa pelo valor em R$
+ const P=e.plan(k,0,n0,Ef),p=P.F>0?P.E/P.F*100:0;
  return{...base,k,d:P.d,F:P.F,E:P.E,S:P.S,n:P.n,p,eco:V-P.F,
   lowB:k===0&&V<=20000,oferta:k===0&&V>20000,m20:e.m20,E30:e.E30,show:V>0&&Ef>0};
 }
@@ -401,13 +408,13 @@ function compute(st){
 // 3.13 Lista "Se o paciente melhorar a entrada". X = parcela pedida (ou 0).
 function melhorar(st,r,X){
  if(!r.bo||!(r.V>0)||!(+st.Ef>0))return[];
- const e=make(r.V,!!st.camp,st.forma),out=[];
+ const e=make(r.V,r.camp,st.forma,r.rel),out=[];
  for(let k=0;k<7;k++){
   if(!e.disc(k))continue;
   if(r.pro?T[k].a<30:T[k].a<=r.p+1e-9)continue;
   const q=e.eq(T[k].a,k);let P=null;
-  if(X>=MINP)for(let n=1;n<=30;n++){const Q=e.plan(k,0,n,q,false);if(Q.S&&Q.n===n&&Q.S/n<=X+0.005){P=Q;break}}
-  if(!P)P=e.plan(k,0,99,q,false);
+  if(X>=MINP)for(let n=1;n<=30;n++){const Q=e.plan(k,0,n,q);if(Q.S&&Q.n===n&&Q.S/n<=X+0.005){P=Q;break}}
+  if(!P)P=e.plan(k,0,99,q);
   const eco=r.V-P.F;
   // Correção: só lista faixas que realmente aumentam a economia (em campanha, 60% e 90% têm o mesmo desconto).
   if(eco<=r.eco+0.005)continue;
@@ -459,13 +466,12 @@ function proTxt(r,st){
 }
 
 function discTxt(r){
- if(r.pro)return 'Sem desconto (entrada programada)';
- if(!r.d)return 'Valor de tabela';
+ if(!r.d)return r.pro?'Entrada programada':'Valor de tabela';
  if(r.fm==='cartao')return `${r.d}% de desconto no cartão em ${r.c}x`;
  if(r.fm==='fin')return `${r.d}% de desconto no financiamento`;
  if(r.fm==='vista')return `${r.d}% de desconto à vista`;
  const de=r.disc(r.k);
- return `${r.d}% de desconto`+(r.d>de?` (${de}% pela entrada + ${r.d-de}% pelo prazo)`:'');
+ return `${r.d}% de desconto`+(r.d>de?` (${de}% pela entrada + ${r.d-de}% pelo prazo)`:'')+(r.pro?' · entrada programada':'');
 }
 
 // 3.15 Proposta copiada.
@@ -473,7 +479,7 @@ function proposta(r,st){
  const nome=(st.nome||'').trim(),de=r.bo?r.disc(r.k):0,ch=r.fm==='cheque',L=[
   nome?`Proposta para ${nome}`:'Proposta de tratamento',
   `Valor de tabela: ${brl(r.V)}`,
-  r.d?`Desconto: ${r.d}%${r.bo&&r.d>de?` (${de}% pela entrada + ${r.d-de}% pelo prazo)`:''}${r.bo&&st.camp?' (condição de campanha)':''} · economia de ${brl(r.V-r.F)}`:null,
+  r.d?`Desconto: ${r.d}%${r.bo&&r.d>de?` (${de}% pela entrada + ${r.d-de}% pelo prazo)`:''}${r.bo&&r.camp?' (condição de campanha)':r.bo&&r.rel?' (condição do relacionamento)':''} · economia de ${brl(r.V-r.F)}`:null,
   `Valor final: ${brl(r.F)}`
  ].filter(Boolean);
  if(r.fm==='cartao')L.push(`Pagamento: tudo no cartão em ${r.c}x de ${brl(r.F/r.c)}`);
@@ -597,7 +603,7 @@ const setHTML=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h;return true}return f
 
 let autoFlag=false,ajuste=null,lastR=null,mbUpd=()=>{},hl={k:'',v:0,s:''},resKey='';
 const {countTo,stagger,swapFx}=window.Fx;
-const state=()=>({V:toNum($('val').value),camp:$('camp').checked,forma:radio('forma'),Ef:toNum($('pretV').value),pay:radio('pay'),cx:+$('cx').value||1,px:+$('px').value||3,pp:radio('pp'),pr:radio('pr'),nome:$('pac').value});
+const state=()=>({V:toNum($('val').value),camp:$('camp').checked,rel:$('rel').checked,forma:radio('forma'),Ef:toNum($('pretV').value),pay:radio('pay'),cx:+$('cx').value||1,px:+$('px').value||3,pp:radio('pp'),pr:radio('pr'),nome:$('pac').value});
 
 function cxOptions(max){
  const cur=+$('cx').value||1,h=Array.from({length:max},(_,i)=>`<option value="${i+1}">${i+1}x</option>`).join('');
@@ -647,7 +653,7 @@ function render(){
 
  // Botões de entrada 50/40/30 (3.7)
  if(bo&&st.V>0){
-  const e=C.make(st.V,st.camp,st.forma);
+  const e=C.make(st.V,st.camp,st.forma,!st.camp&&st.rel);
   const vals=[[50,4],[40,3],[30,2]].map(([q,k])=>[q,k,Math.ceil(e.eq(q,k)-1e-6)]),pk=vals.map(x=>x[2]).join();
   setHTML($('pret'),vals.map(([q,k,v])=>`<button type="button" data-e="${v}" class="${!r.pro&&r.k===k&&Math.abs(st.Ef-v)<0.5?'on':''}"><b>${brl0(v)}</b><small>${q}%</small></button>`).join(''));
   if(pk!==$('pret')._k){$('pret')._k=pk;stagger($('pret'))}
@@ -663,7 +669,7 @@ function render(){
  if(setHTML($('mel'),rows.map(w=>`<button type="button" data-e="${w.ent}"><span class="e"><b>${brl0(w.ent)}</b><small>${w.a}% de entrada</small></span><span class="eco">${brl(w.eco)}<small>de economia</small></span><span class="p">${w.n}x de ${brl(w.parc)}<small>${w.d}% off</small></span></button>`).join('')))stagger($('mel'));
  const g=$('green'),w0=rows[0];g.hidden=!w0;
  if(w0){
-  const X2=w0.ent-st.Ef,ja=r.eco>0.5&&!r.pro;
+  const X2=w0.ent-st.Ef,ja=r.eco>0.5;
   setHTML(g,`<b>Com mais ${brl(X2)} de entrada, o paciente economiza ${ja?`mais ${brl(w0.eco-r.eco)} (total ${brl(w0.eco)})`:brl(w0.eco)}</b><span>Entrada de ${brl(w0.ent)} (${w0.a}%) · ${w0.d}% off · ${w0.n}x de ${brl(w0.parc)}. Toque para usar.</span>`);
   g.dataset.e=w0.ent;
  }
@@ -674,7 +680,7 @@ function render(){
  $('emptyTxt').textContent=!(st.V>0)?'Digite o valor do orçamento para montar a proposta.':'Informe a entrada que o paciente propõe, ou toque em 50%, 40% ou 30%.';
  if(show){
   $('tierTag').textContent={vista:'À vista',cartao:'Tudo no cartão de crédito',fin:'Financiamento bancário'}[st.forma]||(r.pro?'Entrada programada':(r.k===0?"Faixa até 20% de entrada":`Faixa de ${C.T[r.k].a}%${r.k<6?' a '+C.T[r.k+1].a+'%':' ou mais'} de entrada`));
-  $('campTag').hidden=!(st.camp&&bo&&!r.pro);
+  $('campTag').hidden=!((r.camp||r.rel)&&bo);$('campTag').textContent=r.camp?'Campanha':'Relacionamento';
   let k,v,s;
   if(bo&&r.S){k='Parcela';v=r.S/r.n;s=`em ${r.n}x ${ch?'em cheques':'no boleto'}`}
   else if(bo){k='Entrada';v=r.E;s='quitado na entrada, sem parcelas'}
@@ -697,9 +703,9 @@ function render(){
   const of=$('offer'),bad=r.lowB||(r.pro&&!r.valid);
   of.hidden=!(r.lowB||r.oferta||(r.pro&&!r.valid));of.classList.toggle('bad',bad);
   $('fixPro').hidden=!(r.lowB||r.oferta);$('fix20').hidden=!r.lowB;$('fix30').hidden=!(r.pro&&!r.valid);
-  $('offT').textContent=r.pro&&!r.valid?`A entrada programada precisa ficar entre 30% e 40% do valor (de ${brl(r.E30)} a ${brl(Math.floor(r.V*40)/100)}).`
+  $('offT').textContent=r.pro&&!r.valid?`A entrada programada fecha entre 30% e 40% de entrada (a partir de ${brl(r.E30)}). Com 40% ou mais, use a entrada normal.`
    :r.lowB?'Entrada abaixo de 20% só vale para orçamentos acima de R$ 20.000.'
-   :r.oferta?`Ofereça a entrada programada: 30% de entrada (${brl(r.E30)}) em até 3x de ${brl(r.E30/3)}, valor de tabela ${brl(r.V)}.`:'';
+   :r.oferta?`Ofereça a entrada programada: 30% de entrada (${brl(r.E30)}) em até 3x de ${brl(r.E30/3)}${r.disc(2)?`, com ${r.disc(2)}% de desconto. O tratamento sai por ${brl(r.V*(1-r.disc(2)/100))}`:''}.`:'';
   $('totK').textContent=r.d?'Valor total com desconto':'Valor total';
   countTo($('totV'),r.F);$('discLine').textContent=C.discTxt(r);
   $('ecoBox').hidden=!(r.eco>0.005);countTo($('ecoV'),r.eco);$('ecoS').textContent=`de ${brl(r.V)} por ${brl(r.F)}`;
@@ -726,6 +732,8 @@ function useEnt(v,x){
 d.addEventListener('input',e=>{
  const t=e.target;
  if(t.id==='pretV'||t.id==='parcV')ajuste=null;                // digitar de novo cancela o "ajustado de"
+ if(t.id==='camp'&&t.checked)$('rel').checked=false;          // campanha e relacionamento não valem juntos
+ if(t.id==='rel'&&t.checked&&$('camp').checked){$('camp').checked=false;try{localStorage.setItem('calc-camp','0')}catch(_){}}
  if(t.id==='camp')try{localStorage.setItem('calc-camp',t.checked?'1':'0')}catch(_){}
  if(t.name==='forma'){
   const fm=t.value;swapFx();
